@@ -156,6 +156,11 @@ class _SubnetCalculatorPageState extends State<SubnetCalculatorPage> {
     });
   }
 
+  String calculateNextIp(String ip, subnetCount, basePrefix) {
+      final Map <String,String>nextIp = calculateSingleNetwork(ip, subnetCount, basePrefix);
+      return intToIp(ipToInt(nextIp["Broadcast"]!)+1);
+  }
+
   Widget octetField(TextEditingController c, bool err, int index) {
     final theme = Theme.of(context);
     return SizedBox(
@@ -243,8 +248,30 @@ class _SubnetCalculatorPageState extends State<SubnetCalculatorPage> {
               final subnetCount = int.tryParse(subnetCountController.text) ?? 1;
 
               const int basePrefix = 24;
-              final s = calculateSingleNetwork(ip, subnetCount, basePrefix);
+              //final s = calculateSingleNetwork(ip, subnetCount, basePrefix);
+              final tabelle = [];
+              tabelle.add(calculateSingleNetwork(ip, subnetCount, basePrefix));
+              for (var i = 0; i < subnetCount; i++) {
+                tabelle.add(calculateSingleNetwork(calculateNextIp(tabelle[i]["Broadcast"], subnetCount, basePrefix), subnetCount, basePrefix));
+              }
 
+              var out = "";
+
+              for (var i = 0; i < subnetCount; i++) {
+                out = out + """
+Results
+-----------------------
+Network ID: ${tabelle[i]["Network ID"]}
+First Host: ${tabelle[i]["First Host"]}
+Gateway: ${tabelle[i]["Gateway"]}
+Last Host: ${tabelle[i]["Last Host"]}
+Broadcast: ${tabelle[i]["Broadcast"]}
+Available Hosts: ${tabelle[i]["Usable Hosts"]}
+Subnet Mask: ${tabelle[i]["Mask"]}  (${tabelle[i]["Prefix"]})
+""";
+              }
+
+/*
               final out = """
 Results
 -----------------------
@@ -256,7 +283,7 @@ Broadcast: ${s["Broadcast"]}
 Available Hosts: ${s["Usable Hosts"]}
 Subnet Mask: ${s["Mask"]}  (${s["Prefix"]})
 """;
-
+*/
               setState(() => result = out);
             },
             style: ElevatedButton.styleFrom(

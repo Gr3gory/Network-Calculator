@@ -425,9 +425,7 @@ class _IPv4SubnetterPageState extends State<IPv4SubnetterPage> {
   }
 }
 
-/*
-proprio non ho la minima idea di cosa io abbia prodotto però è stato divertente
-*/
+
 
 class _HostRequest {
   final int index;

@@ -54,8 +54,6 @@ class _SubnetCalculatorPageState extends State<SubnetCalculatorPage> {
 
   }
 
-  String maskToDotted(int mask) => intToIp(mask);
-
   // ---------------- SUBNETTING LOGIC ----------------
 
   Map<String, String> calculateSingleNetwork(
@@ -82,7 +80,7 @@ class _SubnetCalculatorPageState extends State<SubnetCalculatorPage> {
       "Last Host": intToIp(lastHost),
       "Broadcast": intToIp(broadcast),
       "Usable Hosts": "${hostsPerSubnet - 2}",
-      "Mask": maskToDotted(mask),
+      "Mask": intToIp(mask),
       "Prefix": "/$newPrefix",
     };
   }

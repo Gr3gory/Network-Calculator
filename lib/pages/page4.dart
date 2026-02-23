@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 
 // ---------------------------------------------------------
 //                         PAGE 4
-//      
+//      RIFARLA TUTTA
 // ---------------------------------------------------------
 
 class IPv4SubnetterPage extends StatefulWidget {
@@ -25,7 +25,6 @@ class _IPv4SubnetterPageState extends State<IPv4SubnetterPage> {
   List<TextEditingController> hostsCtrls = [];
 
   bool err1 = false, err2 = false, err3 = false, err4 = false;
-  String _summary = '';
   List<SubnetAllocation> _allocations = [];
 
   void _validateOctet(int index, String value) {
@@ -80,7 +79,8 @@ class _IPv4SubnetterPageState extends State<IPv4SubnetterPage> {
   int _requiredPrefixForHosts(int hosts) {
     if (hosts <= 0) return 32;
     int h = 0;
-    while ((pow(2, h) as int) - 2 < hosts) {
+    // famoso calcolo 2^n-3
+    while ((pow(2, h) as int) - 3 < hosts) {
       h++;
     }
     return 32 - h;
@@ -194,8 +194,8 @@ class _IPv4SubnetterPageState extends State<IPv4SubnetterPage> {
       }
 
       int firstHost = net + 1;
-      int lastHost = broadcast - 1;
-      String gateway = _intToIp(firstHost);
+      int lastHost = broadcast - 2;
+      String gateway = _intToIp(lastHost+1);
       String mask = _maskFromPrefix(neededPrefix);
 
       allocations[r.index] = SubnetAllocation(
@@ -213,12 +213,8 @@ class _IPv4SubnetterPageState extends State<IPv4SubnetterPage> {
       current = broadcast + 1;
     }
 
-    int totalUsable = allocations.fold(0, (s, e) => s + e.usableHosts);
-
     setState(() {
       _allocations = allocations;
-      _summary =
-          'Starting network: ${_intToIp(baseNetInt)}/$basePrefix\nNetwork broadcast: ${_intToIp(baseBroadcastInt)}\nTotal allocable hosts: $totalUsable';
     });
   }
 
@@ -383,9 +379,6 @@ class _IPv4SubnetterPageState extends State<IPv4SubnetterPage> {
                 child: const Text('Calculate (but in 100101001)'),
               ),
             ),
-            const SizedBox(height: 18),
-            if (_summary.isNotEmpty)
-              Text(_summary, style: TextStyle(fontSize: 14, color: theme.textTheme.bodyMedium?.color)),
             const SizedBox(height: 12),
             if (_allocations.isNotEmpty)
               ListView.builder(

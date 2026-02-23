@@ -51,6 +51,7 @@ class _SubnetCalculatorPageState extends State<SubnetCalculatorPage> {
     return prefix == 0
         ? 0
         : (0xffffffff << (32 - prefix)) & 0xffffffff;
+
   }
 
   String maskToDotted(int mask) => intToIp(mask);

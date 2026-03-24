@@ -1,19 +1,23 @@
 import 'package:flutter/material.dart';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../utils/octectField.dart';
+import '../utils/showInfoDialog.dart';
+import '../utils/showError.dart';
 
 // ---------------------------------------------------------
 //                         PAGE 1
 //      
 // ---------------------------------------------------------
-class IPv4CheckerPage extends StatefulWidget {
+class IPv4CheckerPage extends ConsumerStatefulWidget {
   const IPv4CheckerPage({super.key});
 
   @override
-  State<IPv4CheckerPage> createState() => _IPv4CheckerPageState();
+  ConsumerState<IPv4CheckerPage> createState() => _IPv4CheckerPageState();
 }
 
-class _IPv4CheckerPageState extends State<IPv4CheckerPage> {
+class _IPv4CheckerPageState extends ConsumerState<IPv4CheckerPage> {
   final TextEditingController oct1 = TextEditingController();
   final TextEditingController oct2 = TextEditingController();
   final TextEditingController oct3 = TextEditingController();
@@ -36,11 +40,39 @@ class _IPv4CheckerPageState extends State<IPv4CheckerPage> {
   String _result = "";
 
   void _checkIPv4() {
+    
+    int a = 0; 
+    int b = 0;
+    int c = 0;
+    int d = 0;
 
-    final a = int.parse(oct1.text);
-    final b = int.parse(oct2.text);
-    final c = int.parse(oct3.text);
-    final d = int.parse(oct4.text);
+    try {
+      a = int.parse(oct1.text);
+      b = int.parse(oct2.text);
+      c = int.parse(oct3.text);
+      d = int.parse(oct4.text);
+    } on FormatException {
+      oct1.clear();
+      oct2.clear();
+      oct3.clear();
+      oct4.clear();
+      showError(ref: ref, context: context, message: "Please input a valid IPv4 Address.");
+      return;
+    }
+
+    if ([a,b,c,d].contains(null)) {
+      showError(ref: ref, context: context, message: "There are some missing values.");
+    }
+
+    if (
+      a < 0 || a>255 ||
+      b < 0 || b>255 ||
+      c < 0 || c>255 ||
+      c < 0 || c>255 
+    ) {
+      showError(ref: ref, context: context, message: "Please input a valid IPv4 Address.");
+    }
+
 
     final ip = "$a.$b.$c.$d";
     final ipClass = _getIPv4Class(a);
@@ -72,9 +104,16 @@ Private/Public: ${isPrivate ? "Private" : "Public"}
   }
 
   @override
-Widget build(BuildContext context) {
+  Widget build(BuildContext context) {
   final theme = Theme.of(context);
   return Scaffold(
+    floatingActionButton: FloatingActionButton(
+      onPressed: () => InfoDialog.show(context, DialogType.page1),
+      child: const Text(
+        "?",
+        style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+      ),
+    ),
     bottomNavigationBar: SafeArea(
       child: Padding(
         padding: const EdgeInsets.all(16.0),

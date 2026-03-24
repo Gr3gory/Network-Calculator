@@ -1,12 +1,18 @@
 import 'package:flutter/material.dart';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import 'pages/page1.dart';
 import 'pages/page2.dart';
 import 'pages/page3.dart';
 import 'pages/page4.dart';
 
 void main() {
-  runApp(const AppCore());
+  runApp(
+    const ProviderScope(
+        child: AppCore()
+      )
+    );
 }
 
 class AppCore extends StatelessWidget {
@@ -15,7 +21,7 @@ class AppCore extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'APP PRIMO QUADRIMESTRE',
+      title: 'Network Calculator',
       debugShowCheckedModeBanner: false,
       themeMode: ThemeMode.system,
       

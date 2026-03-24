@@ -5,6 +5,7 @@ import 'dart:math';
 
 import '../utils/octectField.dart';
 import '../utils/ipUtils.dart';
+import '../utils/showInfoDialog.dart';
 
 import '../utils/showError.dart';
 
@@ -54,10 +55,24 @@ class _SubnetCalculatorPageState extends ConsumerState<SubnetCalculatorPage> {
 
   // Checking if the request is mathematiccaly possible
   bool validateSubnetRequest(String ip, int subnetCount) {
+
+    if(!isValidIp(ip)) {
+      oct1.clear();
+      oct2.clear();
+      oct3.clear();
+      oct4.clear();
+      showError(ref: ref, context: context, message: "Please input a valid IPv4 Address.");
+      return false;
+    }
+
     int basePrefix = classfulPrefix(ip);
 
-    if (subnetCount <= 0) {
-      showError(ref: ref, context: context, message: "Subnet count must be greater than 0.");
+    if (subnetCount<=0) {
+      showError(
+        ref: ref,
+        context: context,
+        message: "Subnet count must be a number greater than 0."
+      );
       return false;
     }
 
@@ -73,7 +88,12 @@ class _SubnetCalculatorPageState extends ConsumerState<SubnetCalculatorPage> {
     }
 
     if (subnetCount > maxSubnets) {
-      showError(ref: ref, context: context, message: "Too many subnets for this IP class.\nMaximum allowed: $maxSubnets");
+      showError(
+        ref: ref,
+        context: context,
+        message: "Too many subnets for this IP class.\nMaximum allowed: $maxSubnets"
+      );
+      
       return false;
     }
 
@@ -81,7 +101,11 @@ class _SubnetCalculatorPageState extends ConsumerState<SubnetCalculatorPage> {
     final newPrefix = basePrefix + bitsNeeded;
 
     if (newPrefix >= 32) {
-      showError(ref: ref, context: context, message: "Subnetting results in negative or zero usable hosts.");
+      showError(
+        ref: ref,
+        context: context,
+        message: "Subnetting results in negative or zero usable hosts."
+      );
       return false;
     }
 
@@ -162,13 +186,13 @@ class _SubnetCalculatorPageState extends ConsumerState<SubnetCalculatorPage> {
   void computeSubnetsBinary() {
 
     final ip = "${oct1.text}.${oct2.text}.${oct3.text}.${oct4.text}";
-    final subnetCount = int.tryParse(subnetCountController.text) ?? 1;
-
-    int basePrefix = classfulPrefix(ip);
+    final subnetCount = int.tryParse(subnetCountController.text) ?? 0;
 
     if (!validateSubnetRequest(ip, subnetCount)) {
       return;
     }
+
+    int basePrefix = classfulPrefix(ip);
 
     final tabelleBinary = [];
     int nextIp;
@@ -218,7 +242,7 @@ class _SubnetCalculatorPageState extends ConsumerState<SubnetCalculatorPage> {
   String computeSubnetsDecimal() {
 
     final ip = "${oct1.text}.${oct2.text}.${oct3.text}.${oct4.text}";
-    final subnetCount = int.tryParse(subnetCountController.text) ?? 1;
+    final subnetCount = int.tryParse(subnetCountController.text) ?? 0;
 
     if (!validateSubnetRequest(ip, subnetCount)) {
       return "";
@@ -307,7 +331,14 @@ class _SubnetCalculatorPageState extends ConsumerState<SubnetCalculatorPage> {
     final theme = Theme.of(context);
 
     return Scaffold(
-      bottomNavigationBar: SafeArea(
+      floatingActionButton: FloatingActionButton(
+      onPressed: () => InfoDialog.show(context, DialogType.page3),
+      child: const Text(
+        "?",
+        style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+      ),
+    ),
+    bottomNavigationBar: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(16.0),
           child: Column(

@@ -1,9 +1,12 @@
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../utils/ipUtils.dart';
 import '../utils/octectField.dart';
+import '../utils/showInfoDialog.dart';
+import '../utils/showError.dart';
 
 // ---------------------------------------------------------
 //                         PAGE 4
@@ -11,11 +14,11 @@ import '../utils/octectField.dart';
 // THIS IS HARDLY VIBECODED BUT IT WORKS (idk how)
 // ---------------------------------------------------------
 
-class IPv4SubnetterPage extends StatefulWidget {
+class IPv4SubnetterPage extends ConsumerStatefulWidget {
   const IPv4SubnetterPage({super.key});
 
   @override
-  State<IPv4SubnetterPage> createState() => _IPv4SubnetterPageState();
+  ConsumerState<IPv4SubnetterPage> createState() => _IPv4SubnetterPageState();
 
 }
 
@@ -71,7 +74,7 @@ class SubnetAllocation {
 
 // -----------------------------------------------------
 
-class _IPv4SubnetterPageState extends State<IPv4SubnetterPage> {
+class _IPv4SubnetterPageState extends ConsumerState<IPv4SubnetterPage> {
   final TextEditingController oct1 = TextEditingController();
   final TextEditingController oct2 = TextEditingController();
   final TextEditingController oct3 = TextEditingController();
@@ -168,14 +171,46 @@ class _IPv4SubnetterPageState extends State<IPv4SubnetterPage> {
 
   void computeSubnets() {
 
-    final a = int.tryParse(oct1.text);
-    final b = int.tryParse(oct2.text);
-    final c = int.tryParse(oct3.text);
-    final d = int.tryParse(oct4.text);
+    int a = 0;
+    int b = 0;
+    int c = 0;
+    int d = 0;
 
-    if ([a, b, c, d].contains(null)) {
-      showError('Insert every part of the IP address.');
+    try {
+      a = int.parse(oct1.text);
+      b = int.parse(oct2.text);
+      c = int.parse(oct3.text);
+      d = int.parse(oct4.text);
+    } on FormatException {
+      showError(ref: ref, context: context, message: "Please input a valid IPv4 Address.");
+      oct1.clear();
+      oct2.clear();
+      oct3.clear();
+      oct4.clear();
       return;
+    }
+    final digits = [a, b, c, d];
+
+    if (digits.contains(null)) {
+      
+      showError(
+        ref: ref,
+        context: context,
+        message: "Insert every part of the IP address."
+      );
+      
+      return;
+    }
+
+    for (int i in digits) {
+      if (i<0 || i>255) {
+        showError(ref: ref, context: context, message: "Please input a valid IPv4 Address.");
+        oct1.clear();
+        oct2.clear();
+        oct3.clear();
+        oct4.clear();
+        return;
+      }
     }
 
     final ip = "${oct1.text}.${oct2.text}.${oct3.text}.${oct4.text}";
@@ -191,14 +226,26 @@ class _IPv4SubnetterPageState extends State<IPv4SubnetterPage> {
     for (var ctrl in hostsCtrls) {
       int? hv = int.tryParse(ctrl.text);
       if (hv == null || hv < 0) {
-        showError('Insert only valid numerical digits for every required host.');
+        
+        showError(
+          ref: ref,
+          context: context,
+          message: 'Insert only valid numerical digits for every required host.'
+        );
+        
         return;
       }
       hostsReq.add(hv);
     }
 
     if (hostsReq.isEmpty) {
-      showError('Input the amount of subnets and the respectives host numbers.');
+      
+      showError(
+          ref: ref,
+          context: context,
+          message: 'Input the amount of subnets and the respectives host numbers.'
+      );
+
       return;
     }
 
@@ -224,8 +271,12 @@ class _IPv4SubnetterPageState extends State<IPv4SubnetterPage> {
       int broadcast = net + blockSize - 1;
 
       if (broadcast > baseBroadcastInt) {
+        
         showError(
-            'Unable to allocate subnets: no space left in the base network (classful /$basePrefix).');
+          ref: ref,
+          context: context,
+          message: 'Unable to allocate subnets: no space left in the base network (classful /$basePrefix).'
+        );
         return;
       }
 
@@ -252,19 +303,6 @@ class _IPv4SubnetterPageState extends State<IPv4SubnetterPage> {
     setState(() {
       _allocations = allocations;
     });
-  }
-
-  void showError(String message) {
-    showDialog(
-      context: context,
-      builder: (_) => AlertDialog(
-        title: const Text('Errore'),
-        content: Text(message),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('OK'))
-        ],
-      ),
-    );
   }
 
   Widget subnetsCountField() {
@@ -340,7 +378,14 @@ class _IPv4SubnetterPageState extends State<IPv4SubnetterPage> {
     final textResultColor = theme.textTheme.bodyMedium?.color;
 
     return Scaffold(
-      bottomNavigationBar: SafeArea(
+      floatingActionButton: FloatingActionButton(
+      onPressed: () => InfoDialog.show(context, DialogType.page4),
+      child: const Text(
+        "?",
+        style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+      ),
+    ),
+    bottomNavigationBar: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(16.0),
           child: Column(

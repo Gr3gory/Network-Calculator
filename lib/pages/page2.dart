@@ -1,20 +1,23 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../utils/octectField.dart';
+import '../utils/showInfoDialog.dart';
+import '../utils/showError.dart';
 
 // ---------------------------------------------------------
 //                         PAGE 2
 //      
 // ---------------------------------------------------------
-class SameNetCheck extends StatefulWidget {
+class SameNetCheck extends ConsumerStatefulWidget {
   const SameNetCheck({super.key});
 
   @override
-  State<SameNetCheck> createState() => _SameNetCheckPageState();
+  ConsumerState<SameNetCheck> createState() => _SameNetCheckPageState();
 }
 
-class _SameNetCheckPageState extends State<SameNetCheck> {
+class _SameNetCheckPageState extends ConsumerState<SameNetCheck> {
 
   final FocusNode _focus1 = FocusNode();
   final FocusNode _focus2 = FocusNode();
@@ -73,21 +76,82 @@ class _SameNetCheckPageState extends State<SameNetCheck> {
 
   void _identify() {
 
+    int a_1 = 0;
+    int a_2 = 0;
+    int a_3 = 0;
+    int a_4 = 0;
 
-    final a_1 = int.parse(oct1_1.text);
-    final a_2 = int.parse(oct2_1.text);
-    final a_3 = int.parse(oct3_1.text);
-    final a_4 = int.parse(oct4_1.text);
+    int b_1 = 0;
+    int b_2 = 0;
+    int b_3 = 0;
+    int b_4 = 0;
 
-    final b_1 = int.parse(oct1_2.text);
-    final b_2 = int.parse(oct2_2.text);
-    final b_3 = int.parse(oct3_2.text);
-    final b_4 = int.parse(oct4_2.text);
+    int sm_1 = 0;
+    int sm_2 = 0;
+    int sm_3 = 0;
+    int sm_4 = 0;
 
-    final sm_1 = int.parse(oct1_3.text);
-    final sm_2 = int.parse(oct2_3.text);
-    final sm_3 = int.parse(oct3_3.text);
-    final sm_4 = int.parse(oct4_3.text);
+    try {
+      a_1 = int.parse(oct1_1.text);
+      a_4 = int.parse(oct2_1.text);
+      a_2 = int.parse(oct3_1.text);
+      a_3 = int.parse(oct4_1.text);
+
+      b_1 = int.parse(oct1_2.text);
+      b_4 = int.parse(oct2_2.text);
+      b_2 = int.parse(oct3_2.text);
+      b_3 = int.parse(oct4_2.text);
+
+      sm_1 = int.parse(oct1_3.text);
+      sm_4 = int.parse(oct2_3.text);
+      sm_2 = int.parse(oct3_3.text);
+      sm_3 = int.parse(oct4_3.text);
+
+    } on FormatException {
+      // ERROR EXCEPTION
+      oct1_1.clear();
+      oct2_1.clear();
+      oct3_1.clear();
+      oct4_1.clear();
+
+      oct1_2.clear();
+      oct2_2.clear();
+      oct3_2.clear();
+      oct4_2.clear();
+
+      oct1_3.clear();
+      oct2_3.clear();
+      oct3_3.clear();
+      oct4_3.clear();
+      showError(ref: ref, context: context, message: "Please input a valid IPv4 Address.");
+      _result = '';
+      return;
+    }
+
+    final digits = [a_1, a_2, a_3, a_4, b_1, b_2, b_3, b_4, sm_1, sm_2, sm_3, sm_4];
+
+    for (int r in digits) {
+      // ERROR EXCEPTION
+      if (r<0 || r>255) {
+        showError(ref: ref, context: context, message: "Please input a valid IPv4 Address.");
+        oct1_1.clear();
+        oct2_1.clear();
+        oct3_1.clear();
+        oct4_1.clear();
+
+        oct1_2.clear();
+        oct2_2.clear();
+        oct3_2.clear();
+        oct4_2.clear();
+
+        oct1_3.clear();
+        oct2_3.clear();
+        oct3_3.clear();
+        oct4_3.clear();
+        _result = '';
+        return;
+      }
+    }
 
     final ip1 = "$a_1.$a_2.$a_3.$a_4";
     final ip2 = "$b_1.$b_2.$b_3.$b_4";
@@ -116,7 +180,14 @@ class _SameNetCheckPageState extends State<SameNetCheck> {
     final theme = Theme.of(context);
 
     return Scaffold(
-      bottomNavigationBar: SafeArea(
+      floatingActionButton: FloatingActionButton(
+      onPressed: () => InfoDialog.show(context, DialogType.page2),
+      child: const Text(
+        "?",
+        style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+      ),
+    ),
+    bottomNavigationBar: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(16.0),
           child: ElevatedButton(

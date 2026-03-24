@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../utils/octectField.dart';
+
 // ---------------------------------------------------------
 //                         PAGE 1
 //      
@@ -17,34 +19,23 @@ class _IPv4CheckerPageState extends State<IPv4CheckerPage> {
   final TextEditingController oct3 = TextEditingController();
   final TextEditingController oct4 = TextEditingController();
 
-  bool err1 = false;
-  bool err2 = false;
-  bool err3 = false;
-  bool err4 = false;
+  final FocusNode _focus1 = FocusNode();
+  final FocusNode _focus2 = FocusNode();
+  final FocusNode _focus3 = FocusNode();
+  final FocusNode _focus4 = FocusNode();
 
-  String _result = '';
-
-  void _validateOctet(int index, String value) {
-    int? val = int.tryParse(value);
-    bool isError = val == null || val < 0 || val > 255;
-
-    setState(() {
-      if (index == 1) err1 = isError;
-      if (index == 2) err2 = isError;
-      if (index == 3) err3 = isError;
-      if (index == 4) err4 = isError;
-    });
+  @override
+  void dispose() {
+    _focus1.dispose();
+    _focus2.dispose();
+    _focus3.dispose();
+    _focus4.dispose();
+    super.dispose();
   }
 
-  void _checkIPv4() {
-    final errors = [err1, err2, err3, err4];
+  String _result = "";
 
-    if (errors.contains(true)) {
-      setState(() {
-        _result = "One or more fields contain invalid values.";
-      });
-      return;
-    }
+  void _checkIPv4() {
 
     final a = int.parse(oct1.text);
     final b = int.parse(oct2.text);
@@ -80,39 +71,6 @@ Private/Public: ${isPrivate ? "Private" : "Public"}
     return false;
   }
 
-  Widget _octetField(TextEditingController controller, bool errorFlag, int index) {
-    final theme = Theme.of(context);
-    return SizedBox(
-      width: 70,
-      child: TextField(
-        controller: controller,
-        keyboardType: TextInputType.number,
-        maxLength: 3,
-        onChanged: (val) => _validateOctet(index, val),
-        style: TextStyle(color: theme.textTheme.bodyMedium?.color),
-        decoration: InputDecoration(
-          counterText: "",
-          border: OutlineInputBorder(
-            borderSide: BorderSide(color: theme.dividerColor),
-          ),
-          focusedBorder: OutlineInputBorder(
-            borderSide: BorderSide(
-              color: errorFlag ? Colors.red : theme.primaryColor,
-              width: 2,
-            ),
-          ),
-          enabledBorder: OutlineInputBorder(
-            borderSide: BorderSide(
-              color: errorFlag ? Colors.red : theme.dividerColor,
-            ),
-          ),
-          fillColor: theme.inputDecorationTheme.fillColor,
-          filled: true,
-        ),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -128,13 +86,13 @@ Private/Public: ${isPrivate ? "Private" : "Public"}
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              _octetField(oct1, err1, 1),
+              octetField(theme, oct1, 1, focusNode: _focus1, nextFocusNode: _focus2),
               Text(' . ', style: TextStyle(color: theme.textTheme.bodyMedium?.color, fontSize: 18)),
-              _octetField(oct2, err2, 2),
+              octetField(theme, oct2, 2, focusNode: _focus2, nextFocusNode: _focus3),
               Text(' . ', style: TextStyle(color: theme.textTheme.bodyMedium?.color, fontSize: 18)),
-              _octetField(oct3, err3, 3),
+              octetField(theme, oct3, 3, focusNode: _focus3, nextFocusNode: _focus4),
               Text(' . ', style: TextStyle(color: theme.textTheme.bodyMedium?.color, fontSize: 18)),
-              _octetField(oct4, err4, 4),
+              octetField(theme, oct4, 4, focusNode: _focus4), // last field, no nextFocusNode
             ],
           ),
           const SizedBox(height: 20),
@@ -142,7 +100,7 @@ Private/Public: ${isPrivate ? "Private" : "Public"}
             onPressed: _checkIPv4,
             style: ElevatedButton.styleFrom(
               backgroundColor: theme.primaryColor,
-              foregroundColor: theme.colorScheme.onPrimary,
+              foregroundColor: theme.textTheme.bodyMedium?.color,
             ),
             child: const Text("Check"),
           ),

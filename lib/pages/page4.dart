@@ -1,10 +1,14 @@
 import 'dart:math';
+
 import 'package:flutter/material.dart';
 
+import '../utils/ipUtils.dart';
+import '../utils/octectField.dart';
 
 // ---------------------------------------------------------
 //                         PAGE 4
-//      RIFARLA TUTTA
+//
+// THIS IS HARDLY VIBECODED BUT IT WORKS (idk how)
 // ---------------------------------------------------------
 
 class IPv4SubnetterPage extends StatefulWidget {
@@ -12,7 +16,60 @@ class IPv4SubnetterPage extends StatefulWidget {
 
   @override
   State<IPv4SubnetterPage> createState() => _IPv4SubnetterPageState();
+
 }
+
+// Every requested subnet
+class HostRequest {
+  final int index;
+  final int hosts;
+  
+  // Class constructor with mandatory parameters
+  HostRequest({
+    required this.index,
+    required this.hosts
+  });
+}
+
+class SubnetAllocation {
+  final int requestedHosts;
+  final String network;
+  final int prefix;
+  final String mask;
+  final String firstHost;
+  final String lastHost;
+  final String gateway;
+  final String broadcast;
+  final int usableHosts;
+
+  // Class constructor with mandatory parameters
+  SubnetAllocation({
+    required this.requestedHosts,
+    required this.network,
+    required this.prefix,
+    required this.mask,
+    required this.firstHost,
+    required this.lastHost,
+    required this.gateway,
+    required this.broadcast,
+    required this.usableHosts,
+  });
+
+  // If no parameter is given
+  factory SubnetAllocation.empty() => SubnetAllocation(
+        requestedHosts: 0,
+        network: '-',
+        prefix: 32,
+        mask: '-',
+        firstHost: '-',
+        lastHost: '-',
+        gateway: '-',
+        broadcast: '-',
+        usableHosts: 0,
+      );
+}
+
+// -----------------------------------------------------
 
 class _IPv4SubnetterPageState extends State<IPv4SubnetterPage> {
   final TextEditingController oct1 = TextEditingController();
@@ -20,29 +77,26 @@ class _IPv4SubnetterPageState extends State<IPv4SubnetterPage> {
   final TextEditingController oct3 = TextEditingController();
   final TextEditingController oct4 = TextEditingController();
 
+  final FocusNode _focus1 = FocusNode();
+  final FocusNode _focus2 = FocusNode();
+  final FocusNode _focus3 = FocusNode();
+  final FocusNode _focus4 = FocusNode();
+
   final TextEditingController numSubnetsCtrl = TextEditingController();
 
   List<TextEditingController> hostsCtrls = [];
 
-  bool err1 = false, err2 = false, err3 = false, err4 = false;
   List<SubnetAllocation> _allocations = [];
 
-  void _validateOctet(int index, String value) {
-    int? val = int.tryParse(value);
-    bool isError = (val == null || val < 0 || val > 255);
-
-    setState(() {
-      if (index == 1) err1 = isError;
-      if (index == 2) err2 = isError;
-      if (index == 3) err3 = isError;
-      if (index == 4) err4 = isError;
-    });
-  }
-
-  void _updateHostsList() {
+  void updateHostsList() {
+    
+    // Reading total subnets to calculate
     int? n = int.tryParse(numSubnetsCtrl.text);
-    n ??= 0;
+    
+    // if (n == null) n = 0;
+    n??=0;
 
+    // Add a request of host number for every subnet
     if (n > hostsCtrls.length) {
       for (int i = hostsCtrls.length; i < n; i++) {
         hostsCtrls.add(TextEditingController());
@@ -50,35 +104,15 @@ class _IPv4SubnetterPageState extends State<IPv4SubnetterPage> {
     } else if (n < hostsCtrls.length) {
       hostsCtrls.removeRange(n, hostsCtrls.length);
     }
+
+    // Update App UI
     setState(() {});
   }
 
-  int _ipToInt(int a, int b, int c, int d) =>
-      ((a & 0xFF) << 24) | ((b & 0xFF) << 16) | ((c & 0xFF) << 8) | (d & 0xFF);
-
-  String _intToIp(int ip) {
-    int a = (ip >> 24) & 0xFF;
-    int b = (ip >> 16) & 0xFF;
-    int c = (ip >> 8) & 0xFF;
-    int d = ip & 0xFF;
-    return '$a.$b.$c.$d';
-  }
-
-  String _maskFromPrefix(int prefix) {
-    int mask = prefix == 0 ? 0 : (0xFFFFFFFF << (32 - prefix)) & 0xFFFFFFFF;
-    return _intToIp(mask);
-  }
-
-  int _classfulPrefix(int firstOctet) {
-    if (firstOctet >= 1 && firstOctet <= 126) return 8;
-    if (firstOctet >= 128 && firstOctet <= 191) return 16;
-    if (firstOctet >= 192 && firstOctet <= 223) return 24;
-    return 24;
-  }
-
-  int _requiredPrefixForHosts(int hosts) {
+  int requiredPrefixForHosts(int hosts) {
     if (hosts <= 0) return 32;
     int h = 0;
+
     // famoso calcolo 2^n-3
     while ((pow(2, h) as int) - 3 < hosts) {
       h++;
@@ -86,8 +120,8 @@ class _IPv4SubnetterPageState extends State<IPv4SubnetterPage> {
     return 32 - h;
   }
 
-  void _computeSubnetsBinary() {
-    _computeSubnets(); // First, compute normally
+  void computeSubnetsBinary() {
+    computeSubnets(); // First, compute normally
 
     if (_allocations.isEmpty) return; // No allocations, nothing to show
 
@@ -130,12 +164,9 @@ class _IPv4SubnetterPageState extends State<IPv4SubnetterPage> {
   }
 
 
-  void _computeSubnets() {
-    final errors = [err1, err2, err3, err4];
-    if (errors.contains(true)) {
-      _showError('One ore more fields containes invalid vales (0-255).');
-      return;
-    }
+  // FINAL CALCULATION
+
+  void computeSubnets() {
 
     final a = int.tryParse(oct1.text);
     final b = int.tryParse(oct2.text);
@@ -143,35 +174,40 @@ class _IPv4SubnetterPageState extends State<IPv4SubnetterPage> {
     final d = int.tryParse(oct4.text);
 
     if ([a, b, c, d].contains(null)) {
-      _showError('Insert every part of the IP address.');
+      showError('Insert every part of the IP address.');
       return;
     }
 
-    int basePrefix = _classfulPrefix(a!);
-    int baseNetInt = _ipToInt(a, b!, c!, d!) &
+    final ip = "${oct1.text}.${oct2.text}.${oct3.text}.${oct4.text}";
+
+    int basePrefix = classfulPrefix(ip);
+    int baseNetInt = ipToInt(ip) &
         ((basePrefix == 0) ? 0 : (0xFFFFFFFF << (32 - basePrefix)) & 0xFFFFFFFF);
 
     int baseBroadcastInt = baseNetInt + (1 << (32 - basePrefix)) - 1;
 
+    // Every amount of hosts per subnet
     List<int> hostsReq = [];
     for (var ctrl in hostsCtrls) {
       int? hv = int.tryParse(ctrl.text);
       if (hv == null || hv < 0) {
-        _showError('Insert only valid numerical digits for every required host.');
+        showError('Insert only valid numerical digits for every required host.');
         return;
       }
       hostsReq.add(hv);
     }
 
     if (hostsReq.isEmpty) {
-      _showError('Input the amount of subnets and the respectives host numbers.');
+      showError('Input the amount of subnets and the respectives host numbers.');
       return;
     }
 
-    List<_HostRequest> reqs = [];
+    List<HostRequest> reqs = [];
     for (int i = 0; i < hostsReq.length; i++) {
-      reqs.add(_HostRequest(index: i, hosts: hostsReq[i]));
+      reqs.add(HostRequest(index: i, hosts: hostsReq[i]));
     }
+
+    // Sort from the highest to the lowest amount of hosts
     reqs.sort((x, y) => y.hosts.compareTo(x.hosts));
 
     List<SubnetAllocation> allocations = List.filled(hostsReq.length, SubnetAllocation.empty());
@@ -179,7 +215,7 @@ class _IPv4SubnetterPageState extends State<IPv4SubnetterPage> {
     int current = baseNetInt;
 
     for (var r in reqs) {
-      int neededPrefix = _requiredPrefixForHosts(r.hosts);
+      int neededPrefix = requiredPrefixForHosts(r.hosts);
       int blockSize = (1 << (32 - neededPrefix));
       int remainder = current % blockSize;
       if (remainder != 0) current += (blockSize - remainder);
@@ -188,25 +224,25 @@ class _IPv4SubnetterPageState extends State<IPv4SubnetterPage> {
       int broadcast = net + blockSize - 1;
 
       if (broadcast > baseBroadcastInt) {
-        _showError(
+        showError(
             'Unable to allocate subnets: no space left in the base network (classful /$basePrefix).');
         return;
       }
 
       int firstHost = net + 1;
       int lastHost = broadcast - 2;
-      String gateway = _intToIp(lastHost+1);
-      String mask = _maskFromPrefix(neededPrefix);
+      String gateway = intToIp(lastHost+1);
+      String mask = maskFromPrefix(neededPrefix).toString();
 
       allocations[r.index] = SubnetAllocation(
         requestedHosts: r.hosts,
-        network: _intToIp(net),
+        network: intToIp(net),
         prefix: neededPrefix,
         mask: mask,
-        firstHost: _intToIp(firstHost),
-        lastHost: _intToIp(lastHost),
+        firstHost: intToIp(firstHost),
+        lastHost: intToIp(lastHost),
         gateway: gateway,
-        broadcast: _intToIp(broadcast),
+        broadcast: intToIp(broadcast),
         usableHosts: (blockSize >= 2) ? blockSize - 2 : 0,
       );
 
@@ -218,7 +254,7 @@ class _IPv4SubnetterPageState extends State<IPv4SubnetterPage> {
     });
   }
 
-  void _showError(String message) {
+  void showError(String message) {
     showDialog(
       context: context,
       builder: (_) => AlertDialog(
@@ -231,39 +267,60 @@ class _IPv4SubnetterPageState extends State<IPv4SubnetterPage> {
     );
   }
 
-  Widget _octetField(TextEditingController controller, bool errorFlag, int index) {
+  Widget subnetsCountField() {
     final theme = Theme.of(context);
-    return SizedBox(
-      width: 70,
-      child: TextField(
-        controller: controller,
-        keyboardType: TextInputType.number,
-        maxLength: 3,
-        onChanged: (val) => _validateOctet(index, val),
-        style: TextStyle(color: theme.textTheme.bodyMedium?.color),
-        decoration: InputDecoration(
-          counterText: '',
-          border: OutlineInputBorder(),
-          enabledBorder: OutlineInputBorder(
-            borderSide: BorderSide(
-              color: errorFlag ? Colors.red : theme.dividerColor,
-            ),
-          ),
-          focusedBorder: OutlineInputBorder(
-            borderSide: BorderSide(
-              color: errorFlag ? Colors.red : theme.primaryColor,
-              width: 2,
-            ),
-          ),
-          fillColor: theme.inputDecorationTheme.fillColor,
-          filled: true,
+    // Subnets label + field, same height as octet fields
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        
+        // SUBNETS INPUT FIELD LABEL
+        SizedBox(
+          width: 110, // ← same fixed width
+          child: Text("Subnets:",
+          style: TextStyle(fontSize: 18, color: theme.textTheme.bodyMedium?.color)),
         ),
-      ),
+        
+        // SUBNETS INPUT FIELD
+        SizedBox(
+          width: 40,
+          child: TextField(
+            controller: numSubnetsCtrl,
+            keyboardType: TextInputType.numberWithOptions(signed: false, decimal: false),
+            onChanged: (_) => updateHostsList(),
+            style: TextStyle(color: theme.textTheme.bodyMedium?.color),
+            decoration: InputDecoration(
+              counterText: '',
+              border: UnderlineInputBorder(
+                borderSide: BorderSide(color: theme.dividerColor),
+              ),
+              enabledBorder: UnderlineInputBorder(
+                borderSide: BorderSide(
+                  color: theme.dividerColor,
+                ),
+              ),
+              focusedBorder: UnderlineInputBorder(
+                borderSide: BorderSide(
+                  color: theme.primaryColor,
+                  width: 2,
+                ),
+              ),
+              filled: false,
+            ),
+          ),
+        ),
+      ],
     );
   }
 
   @override
   void dispose() {
+
+    _focus1.dispose();
+    _focus2.dispose();
+    _focus3.dispose();
+    _focus4.dispose();
+
     oct1.dispose();
     oct2.dispose();
     oct3.dispose();
@@ -278,53 +335,39 @@ class _IPv4SubnetterPageState extends State<IPv4SubnetterPage> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+
+    // The color of the text
+    final textResultColor = theme.textTheme.bodyMedium?.color;
+
     return Padding(
-      padding: const EdgeInsets.all(16),
-      child: SingleChildScrollView(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.center,
+      padding: const EdgeInsets.all(20),
+      child: ListView(
+        children: [
+        // IP label only
+        // IPv4 Address label + octets on the same row
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
           children: [
-            Text(
-              'Input classfull IPv4 adress:',
-              style: TextStyle(fontSize: 16, color: theme.textTheme.bodyMedium?.color),
+            SizedBox(
+              width: 110, // ← fixed width for both labels
+              child: Text("IPv4 Address: ",
+                  style: TextStyle(fontSize: 18, color: textResultColor)),
             ),
-            const SizedBox(height: 12),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                _octetField(oct1, err1, 1),
-                Text(' . ', style: TextStyle(color: theme.textTheme.bodyMedium?.color, fontSize: 18)),
-                _octetField(oct2, err2, 2),
-                Text(' . ', style: TextStyle(color: theme.textTheme.bodyMedium?.color, fontSize: 18)),
-                _octetField(oct3, err3, 3),
-                Text(' . ', style: TextStyle(color: theme.textTheme.bodyMedium?.color, fontSize: 18)),
-                _octetField(oct4, err4, 4),
-              ],
-            ),
-            const SizedBox(height: 16),
-            Row(
-              children: [
-                const SizedBox(width: 8),
-                Text('Required Subnets:', style: TextStyle(color: theme.textTheme.bodyMedium?.color)),
-                const SizedBox(width: 8),
-                SizedBox(
-                  width: 80,
-                  child: TextField(
-                    controller: numSubnetsCtrl,
-                    keyboardType: TextInputType.number,
-                    onChanged: (_) => _updateHostsList(),
-                    style: TextStyle(color: theme.textTheme.bodyMedium?.color),
-                    decoration: InputDecoration(
-                      border: OutlineInputBorder(),
-                      counterText: '',
-                      fillColor: theme.inputDecorationTheme.fillColor,
-                      filled: true,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
+
+            octetField(theme, oct1, 1, focusNode: _focus1, nextFocusNode: _focus2),
+            Text(' . ', style: TextStyle(color: theme.textTheme.bodyMedium?.color, fontSize: 18)),
+            octetField(theme, oct2, 2, focusNode: _focus2, nextFocusNode: _focus3),
+            Text(' . ', style: TextStyle(color: theme.textTheme.bodyMedium?.color, fontSize: 18)),
+            octetField(theme, oct3, 3, focusNode: _focus3, nextFocusNode: _focus4),
+            Text(' . ', style: TextStyle(color: theme.textTheme.bodyMedium?.color, fontSize: 18)),
+            octetField(theme, oct4, 4, focusNode: _focus4), // last field, no nextFocusNode
+
+          ],
+        ),
+
+        const SizedBox(height: 12),
+        subnetsCountField(),
+        const SizedBox(height: 12),
             Column(
               children: List.generate(hostsCtrls.length, (i) {
                 return Padding(
@@ -332,132 +375,87 @@ class _IPv4SubnetterPageState extends State<IPv4SubnetterPage> {
                   child: Row(
                     children: [
                       const SizedBox(width: 8),
-                      Text('Subnet ${i + 1} - required hosts:',
-                          style: TextStyle(color: theme.textTheme.bodyMedium?.color)),
+                      Text("Subnet ${i+1} - required hosts:", style: TextStyle(color: textResultColor)),
                       const SizedBox(width: 8),
+        
                       SizedBox(
                         width: 120,
-                        child: TextField(
-                          controller: hostsCtrls[i],
-                          keyboardType: TextInputType.number,
-                          style: TextStyle(color: theme.textTheme.bodyMedium?.color),
-                          decoration: InputDecoration(
-                            border: OutlineInputBorder(),
-                            counterText: '',
-                            fillColor: theme.inputDecorationTheme.fillColor,
-                            filled: true,
+                        child: TextField(controller: hostsCtrls[i],
+                        keyboardType: TextInputType.number,
+                        style: TextStyle(color: textResultColor),
+                        decoration: InputDecoration(
+                              border: OutlineInputBorder(),
+                              counterText: '',
+                              fillColor: theme.inputDecorationTheme.fillColor,
+                              filled: true,
                           ),
-                        ),
-                      ),
+                        )
+                      )
+                    ], // fine array widget riga
+                  ), // fine riga
+                );
+              }
+            ),
+          ),
+        const SizedBox(height: 12),
+        SizedBox(
+          width: double.infinity,
+          child: ElevatedButton(
+            onPressed: computeSubnets,
+            style: ElevatedButton.styleFrom(
+                  backgroundColor: theme.primaryColor,
+                  foregroundColor: theme.textTheme.bodyMedium?.color,
+                ),
+            child: const Text('Calculate'),
+          ),
+        ),
+        const SizedBox(height: 12),
+        SizedBox(
+          width: double.infinity,
+          child: ElevatedButton(
+            onPressed: computeSubnetsBinary,
+            style: ElevatedButton.styleFrom(
+              backgroundColor: theme.primaryColor,
+              foregroundColor: theme.textTheme.bodyMedium?.color,
+            ),
+            child: const Text('Calculate (binary output)'),
+          ),
+        ),
+        const SizedBox(height: 12),
+
+        if (_allocations.isNotEmpty)
+          ListView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            itemCount: _allocations.length,
+            itemBuilder: (context, idx) {
+              final s = _allocations[idx];
+              return Card(
+                margin: const EdgeInsets.symmetric(vertical: 6),
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Subnet ${idx + 1} (required: ${s.requestedHosts})',
+                          style: const TextStyle(fontWeight: FontWeight.bold)),
+                      const SizedBox(height: 6),
+                      Text('Net-ID: ${s.network}/${s.prefix}', style: TextStyle(color: textResultColor)),
+                      Text('Subnet mask: ${s.mask}', style: TextStyle(color: textResultColor)),
+                      Text('Gateway: ${s.gateway}', style: TextStyle(color: textResultColor)),
+                      Text('First host: ${s.firstHost}', style: TextStyle(color: textResultColor)),
+                      Text('Last host: ${s.lastHost}', style: TextStyle(color: textResultColor)),
+                      Text('Broadcast Address: ${s.broadcast}', style: TextStyle(color: textResultColor)),
+                      Text('Available hosts for this network: ${s.usableHosts}',
+                          style: TextStyle(color: textResultColor)),
                     ],
                   ),
-                );
-              }),
-            ),
-            const SizedBox(height: 12),
-            //make this 100% width
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
-                onPressed: _computeSubnets,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: theme.primaryColor,
-                  foregroundColor: theme.colorScheme.onPrimary,
                 ),
-                child: const Text('Calculate'),
-              ),
-            ),
-            const SizedBox(height: 12),
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
-                onPressed: _computeSubnetsBinary,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: theme.primaryColor,
-                  foregroundColor: theme.colorScheme.onPrimary,
-                ),
-                child: const Text('Calculate (but in 100101001)'),
-              ),
-            ),
-            const SizedBox(height: 12),
-            if (_allocations.isNotEmpty)
-              ListView.builder(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                itemCount: _allocations.length,
-                itemBuilder: (context, idx) {
-                  final s = _allocations[idx];
-                  return Card(
-                    margin: const EdgeInsets.symmetric(vertical: 6),
-                    child: Padding(
-                      padding: const EdgeInsets.all(12),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text('Subnet ${idx + 1} (required: ${s.requestedHosts})',
-                              style: const TextStyle(fontWeight: FontWeight.bold)),
-                          const SizedBox(height: 6),
-                          Text('Net-ID: ${s.network}/${s.prefix}', style: TextStyle(color: theme.textTheme.bodyMedium?.color)),
-                          Text('Subnet mask: ${s.mask}', style: TextStyle(color: theme.textTheme.bodyMedium?.color)),
-                          Text('Gateway: ${s.gateway}', style: TextStyle(color: theme.textTheme.bodyMedium?.color)),
-                          Text('First host: ${s.firstHost}', style: TextStyle(color: theme.textTheme.bodyMedium?.color)),
-                          Text('Last host: ${s.lastHost}', style: TextStyle(color: theme.textTheme.bodyMedium?.color)),
-                          Text('Broadcast Address: ${s.broadcast}', style: TextStyle(color: theme.textTheme.bodyMedium?.color)),
-                          Text('Available hosts for this network: ${s.usableHosts}',
-                              style: TextStyle(color: theme.textTheme.bodyMedium?.color)),
-                        ],
-                      ),
-                    ),
-                  );
-                },
-              ),
-          ],
-        ),
+              );
+            },
+          ),
+        ],
       ),
     );
   }
-}
-
-
-
-class _HostRequest {
-  final int index;
-  final int hosts;
-  _HostRequest({required this.index, required this.hosts});
-}
-
-class SubnetAllocation {
-  final int requestedHosts;
-  final String network;
-  final int prefix;
-  final String mask;
-  final String firstHost;
-  final String lastHost;
-  final String gateway;
-  final String broadcast;
-  final int usableHosts;
-
-  SubnetAllocation({
-    required this.requestedHosts,
-    required this.network,
-    required this.prefix,
-    required this.mask,
-    required this.firstHost,
-    required this.lastHost,
-    required this.gateway,
-    required this.broadcast,
-    required this.usableHosts,
-  });
-
-  factory SubnetAllocation.empty() => SubnetAllocation(
-        requestedHosts: 0,
-        network: '-',
-        prefix: 32,
-        mask: '-',
-        firstHost: '-',
-        lastHost: '-',
-        gateway: '-',
-        broadcast: '-',
-        usableHosts: 0,
-      );
 }

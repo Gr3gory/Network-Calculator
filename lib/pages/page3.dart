@@ -1,23 +1,44 @@
 import 'package:flutter/material.dart';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'dart:math';
+
+import '../utils/octectField.dart';
+import '../utils/ipUtils.dart';
+
+import '../utils/showError.dart';
 
 // ---------------------------------------------------------
 //                         PAGE 3
 // FIXED LENGHT SUBNETTING
 // ---------------------------------------------------------
 
-class SubnetCalculatorPage extends StatefulWidget {
+class SubnetCalculatorPage extends ConsumerStatefulWidget {
   const SubnetCalculatorPage({super.key});
 
   @override
-  State<SubnetCalculatorPage> createState() => _SubnetCalculatorPageState();
+  ConsumerState<SubnetCalculatorPage> createState() => _SubnetCalculatorPageState();
 }
 
-class _SubnetCalculatorPageState extends State<SubnetCalculatorPage> {
+class _SubnetCalculatorPageState extends ConsumerState<SubnetCalculatorPage> {
   final TextEditingController oct1 = TextEditingController();
   final TextEditingController oct2 = TextEditingController();
   final TextEditingController oct3 = TextEditingController();
   final TextEditingController oct4 = TextEditingController();
+
+  final FocusNode _focus1 = FocusNode();
+  final FocusNode _focus2 = FocusNode();
+  final FocusNode _focus3 = FocusNode();
+  final FocusNode _focus4 = FocusNode();
+
+  @override
+  void dispose() {
+    _focus1.dispose();
+    _focus2.dispose();
+    _focus3.dispose();
+    _focus4.dispose();
+    super.dispose();
+  }
 
   // Number of subnets
   final TextEditingController subnetCountController =
@@ -25,97 +46,156 @@ class _SubnetCalculatorPageState extends State<SubnetCalculatorPage> {
 
   String result = "";
 
-  bool error1 = false;
-  bool error2 = false;
-  bool error3 = false;
-  bool error4 = false;
-
   // ---------------- IP UTILITIES ----------------
 
-  int ipToInt(String ip) {
-    final parts = ip.split('.').map(int.parse).toList();
-    return (parts[0] << 24) |
-        (parts[1] << 16) |
-        (parts[2] << 8) |
-        parts[3];
-  }
-
-  String intToIp(int value) {
-    return "${(value >> 24) & 0xff}."
-        "${(value >> 16) & 0xff}."
-        "${(value >> 8) & 0xff}."
-        "${value & 0xff}";
-  }
-
-  int maskFromPrefix(int prefix) {
-    return prefix == 0
-        ? 0
-        : (0xffffffff << (32 - prefix)) & 0xffffffff;
-
-  }
+  
 
   // ---------------- SUBNETTING LOGIC ----------------
 
-  Map<String, String> calculateSingleNetwork(
-      String baseIp, int subnetCount, int basePrefix) {
-    final originalNetwork = ipToInt(baseIp);
+  // Checking if the request is mathematiccaly possible
+  bool validateSubnetRequest(String ip, int subnetCount) {
+    int basePrefix = classfulPrefix(ip);
+
+    if (subnetCount <= 0) {
+      showError(ref: ref, context: context, message: "Subnet count must be greater than 0.");
+      return false;
+    }
+
+    int maxSubnets;
+
+    // Max classful subnet counts
+    if (basePrefix == 24) {
+      maxSubnets = 64;        // Class C
+    } else if (basePrefix == 16) {
+      maxSubnets = 16384;     // Class B
+    } else {
+      maxSubnets = 4194304;   // Class A
+    }
+
+    if (subnetCount > maxSubnets) {
+      showError(ref: ref, context: context, message: "Too many subnets for this IP class.\nMaximum allowed: $maxSubnets");
+      return false;
+    }
 
     final bitsNeeded = (log(subnetCount) / log(2)).ceil();
     final newPrefix = basePrefix + bitsNeeded;
 
+    if (newPrefix >= 32) {
+      showError(ref: ref, context: context, message: "Subnetting results in negative or zero usable hosts.");
+      return false;
+    }
+
+    return true;
+  }
+
+  // --------- CALCULATIONS ---------
+
+  // Returns a network configuration as a Map
+  Map<String, String> calculateSingleNetwork(String baseIp, int subnetCount, int basePrefix) {
+    
+    final originalNetwork = ipToInt(baseIp);
+
+    // calculating how many bits are needed
+    final bitsNeeded = (log(subnetCount) / log(2)).ceil();
+    final newPrefix = basePrefix + bitsNeeded;
+
+    // calculating how many host are in this subnet
     final hostsPerSubnet = pow(2, (32 - newPrefix)).toInt();
+
+    // getting the new correct CIDR prefix
     final mask = maskFromPrefix(newPrefix);
 
-    // Only the FIRST subnet is returned
+    // formatting the resulting subnet for the map
     final networkId = (originalNetwork & mask);
     final firstHost = networkId + 1;
     final broadcast = networkId + hostsPerSubnet - 1;
     final gateway =  broadcast - 1;
     final lastHost = broadcast - 2;
 
+    // FINAL OUTPUT
     return {
       "Network ID": intToIp(networkId),
       "First Host": intToIp(firstHost),
       "Gateway": intToIp(gateway),
       "Last Host": intToIp(lastHost),
       "Broadcast": intToIp(broadcast),
-      "Usable Hosts": "${hostsPerSubnet - 2}",
+      "Usable Hosts": "${hostsPerSubnet - 3}",
       "Mask": intToIp(mask),
       "Prefix": "/$newPrefix",
     };
   }
+  // Returns a network configuration as a Map (binary)
+  Map<String, String> calculateSingleBinaryNetwork(String baseIp, int subnetCount, int basePrefix) {
+    final originalNetwork = ipToInt(baseIp);
 
-  String ipToBinary(String ip) {
-  return ip
-      .split('.')
-      .map((e) => int.parse(e).toRadixString(2).padLeft(8, '0'))
-      .join('.');
+    // calculating how many bits are needed
+    final bitsNeeded = (log(subnetCount) / log(2)).ceil();
+    final newPrefix = basePrefix + bitsNeeded;
+
+    // calculating how many host are in this subnet
+    final hostsPerSubnet = pow(2, (32 - newPrefix)).toInt();
+
+    // getting the new correct CIDR prefix
+    final mask = maskFromPrefix(newPrefix);
+
+    // formatting the resulting subnet for the map
+    final networkId = (originalNetwork & mask);
+    final firstHost = networkId + 1;
+    final broadcast = networkId + hostsPerSubnet - 1;
+    final gateway =  broadcast - 1;
+    final lastHost = broadcast - 2;
+    
+    // FINAL OUTPUT
+    return {
+      "Network ID": ipToBinary(intToIp(networkId)),
+      "First Host": ipToBinary(intToIp(firstHost)),
+      "Gateway": ipToBinary(intToIp(gateway)),
+      "Last Host": ipToBinary(intToIp(lastHost)),
+      "Broadcast": ipToBinary(intToIp(broadcast)),
+      "Usable Hosts": "${hostsPerSubnet - 3}",
+      "Mask": ipToBinary(intToIp(mask)),
+      "Prefix": "/$newPrefix",
+    };
   }
 
   // BINARY OUTPUT
-  void _computeSubnetsBinary() {
-  
-    if (error1 || error2 || error3 || error4) return;
+  void computeSubnetsBinary() {
 
     final ip = "${oct1.text}.${oct2.text}.${oct3.text}.${oct4.text}";
     final subnetCount = int.tryParse(subnetCountController.text) ?? 1;
 
-    const int basePrefix = 24;
-    final s = calculateSingleNetwork(ip, subnetCount, basePrefix);
+    int basePrefix = classfulPrefix(ip);
 
-    // final output formatted string for showing results
-    final binaryOut = """
-  Subnet in Binary
-  -----------------------
-  Network ID: ${ipToBinary(s["Network ID"]!)}
-  First Host: ${ipToBinary(s["First Host"]!)}
-  Gateway: ${ipToBinary(s["Gateway"]!)}
-  Last Host: ${ipToBinary(s["Last Host"]!)}
-  Broadcast: ${ipToBinary(s["Broadcast"]!)}
-  Available Hosts: ${s["Usable Hosts"]}
-  Subnet Mask: ${ipToBinary(s["Mask"]!)}  (${s["Prefix"]})
-  """;
+    if (!validateSubnetRequest(ip, subnetCount)) {
+      return;
+    }
 
+    final tabelleBinary = [];
+    int nextIp;
+    tabelleBinary.add(calculateSingleNetwork(ip, subnetCount, basePrefix));
+
+    for (var i = 1; i < subnetCount; i++) {
+      nextIp = ipToInt(tabelleBinary[i-1]["Broadcast"])+1;
+      tabelleBinary.add(calculateSingleBinaryNetwork(intToIp(nextIp), subnetCount, basePrefix));
+    }
+
+    var binaryOut = "Results:\n-----------------------\n";
+
+    for (var i = 0; i < subnetCount; i++) {
+      binaryOut += "\n"
+        "Subnet no. #{$i}" "\n"
+        "-----------------------"
+        "Network ID: ${tabelleBinary[i]["Network ID"]}" "\n"
+        "First Host: ${tabelleBinary[i]["First Host"]}" "\n"
+        "Gateway: ${tabelleBinary[i]["Gateway"]}" "\n"
+        "Last Host: ${tabelleBinary[i]["Last Host"]}" "\n"
+        "Broadcast: ${tabelleBinary[i]["Broadcast"]}" "\n"
+        "Available Hosts: ${tabelleBinary[i]["Usable Hosts"]}" "\n"
+        "Subnet Mask: ${tabelleBinary[i]["Mask"]}  (${tabelleBinary[i]["Prefix"]})" "\n"
+        "-----------------------" "\n"
+        "";
+    }
+              
     // Show popup
     showDialog(
       context: context,
@@ -134,69 +214,93 @@ class _SubnetCalculatorPageState extends State<SubnetCalculatorPage> {
     );
   }
 
+  // DECIMAL OUTPUTS
+  String computeSubnetsDecimal() {
+
+    final ip = "${oct1.text}.${oct2.text}.${oct3.text}.${oct4.text}";
+    final subnetCount = int.tryParse(subnetCountController.text) ?? 1;
+
+    if (!validateSubnetRequest(ip, subnetCount)) {
+      return "";
+    }
+
+    int basePrefix = classfulPrefix(ip);
+
+    final tabelle = [];
+    int nextIp;
+    tabelle.add(calculateSingleNetwork(ip, subnetCount, basePrefix));
+
+    for (var i = 1; i < subnetCount; i++) {
+      nextIp = ipToInt(tabelle[i-1]["Broadcast"])+1;
+      tabelle.add(calculateSingleNetwork(intToIp(nextIp), subnetCount, basePrefix));
+    }
+
+    var out = "Results:\n-----------------------\n";
+
+    for (var i = 0; i < subnetCount; i++) {
+      out += "\n"
+        "Subnet no. #$i" "\n"
+        "-----------------------" "\n"
+        "Network ID: ${tabelle[i]["Network ID"]}" "\n"
+        "First Host: ${tabelle[i]["First Host"]}" "\n"
+        "Gateway: ${tabelle[i]["Gateway"]}" "\n"
+        "Last Host: ${tabelle[i]["Last Host"]}" "\n"
+        "Broadcast: ${tabelle[i]["Broadcast"]}" "\n"
+        "Available Hosts: ${tabelle[i]["Usable Hosts"]}" "\n"
+        "Subnet Mask: ${tabelle[i]["Mask"]}  (${tabelle[i]["Prefix"]})" "\n"
+        "-----------------------" "\n"
+        "";
+  
+    }
+
+  return out;
+
+  }
+
+  // -----------------------------------------------------
+  // -----------------------------------------------------
+
   // ---------------- VALIDATION of INPUT ----------------
 
-  void validateOctet(int index, String value) {
-    int? v = int.tryParse(value);
-    bool err = (v == null || v < 0 || v > 255);
-
-    setState(() {
-      switch (index) {
-        case 1:
-          error1 = err;
-          break;
-        case 2:
-          error2 = err;
-          break;
-        case 3:
-          error3 = err;
-          break;
-        case 4:
-          error4 = err;
-          break;
-      }
-    });
-  }
-
-  // calulates where the next subnet starts
-  /*
-  String calculateNextIp(String ip, subnetCount, basePrefix) {
-      final Map <String,String>nextIp = calculateSingleNetwork(ip, subnetCount, basePrefix);
-      return intToIp(ipToInt(nextIp["Broadcast"]!)+1);
-  }
-  */
-
-  Widget octetField(TextEditingController c, bool err, int index) {
+  Widget subnetsCountField() {
     final theme = Theme.of(context);
-    return SizedBox(
-      width: 70,
-      child: TextField(
-        controller: c,
-        keyboardType: TextInputType.number,
-        maxLength: 3,
-        onChanged: (val) => validateOctet(index, val),
-        style: TextStyle(color: theme.textTheme.bodyMedium?.color),
-        decoration: InputDecoration(
-          counterText: "",
-          border: OutlineInputBorder(
-              borderSide: BorderSide(color: theme.dividerColor)),
-          enabledBorder: OutlineInputBorder(
-              borderSide: BorderSide(
-                  color: err ? Colors.red : theme.dividerColor)),
-          focusedBorder: OutlineInputBorder(
-            borderSide: BorderSide(
-              color: err ? Colors.red : theme.primaryColor,
-              width: 2,
+
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        SizedBox(
+          width: 40,
+          child: TextField(
+            controller: subnetCountController,
+            keyboardType: TextInputType.numberWithOptions(signed: false, decimal: false),
+            style: TextStyle(color: theme.textTheme.bodyMedium?.color),
+            decoration: InputDecoration(
+              counterText: '',
+              border: UnderlineInputBorder(
+                borderSide: BorderSide(color: theme.dividerColor),
+              ),
+              enabledBorder: UnderlineInputBorder(
+                borderSide: BorderSide(
+                  color: theme.dividerColor,
+                ),
+              ),
+              focusedBorder: UnderlineInputBorder(
+                borderSide: BorderSide(
+                  color: theme.primaryColor,
+                  width: 2,
+                ),
+              ),
+              filled: false,
             ),
           ),
-          fillColor: theme.inputDecorationTheme.fillColor,
-          filled: true,
         ),
-      ),
+      ],
     );
   }
 
-  // metodo build per la grafica
+  // -----------------------------------------------------
+
+  // ------------------ UI BUILD METHOD ------------------
 
   @override
   Widget build(BuildContext context) {
@@ -219,92 +323,60 @@ class _SubnetCalculatorPageState extends State<SubnetCalculatorPage> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Row(children: [
-                octetField(oct1, error1, 1),
-                Text(' . ', style: TextStyle(color: theme.textTheme.bodyMedium?.color, fontSize: 18)),
-                octetField(oct2, error2, 2),
-                Text(' . ', style: TextStyle(color: theme.textTheme.bodyMedium?.color, fontSize: 18)),
-                octetField(oct3, error3, 3),
-                Text(' . ', style: TextStyle(color: theme.textTheme.bodyMedium?.color, fontSize: 18)),
-                octetField(oct4, error4, 4),
-              ]),
-              SizedBox(
-                width: 70,
-                child: TextField(
-                  controller: subnetCountController,
-                  keyboardType: TextInputType.number,
-                  style: TextStyle(color: theme.textTheme.bodyMedium?.color),
-                  decoration: InputDecoration(
-                    border: OutlineInputBorder(
-                        borderSide: BorderSide(color: theme.dividerColor)),
-                    isDense: true,
-                    fillColor: theme.inputDecorationTheme.fillColor,
-                    filled: true,
-                  ),
-                ),
+              Row(
+                children: [
+                  octetField(theme, oct1, 1, focusNode: _focus1, nextFocusNode: _focus2),
+                  Text(' . ', style: TextStyle(color: theme.textTheme.bodyMedium?.color, fontSize: 18)),
+                  octetField(theme, oct2, 2, focusNode: _focus2, nextFocusNode: _focus3),
+                  Text(' . ', style: TextStyle(color: theme.textTheme.bodyMedium?.color, fontSize: 18)),
+                  octetField(theme, oct3, 3, focusNode: _focus3, nextFocusNode: _focus4),
+                  Text(' . ', style: TextStyle(color: theme.textTheme.bodyMedium?.color, fontSize: 18)),
+                  octetField(theme, oct4, 4, focusNode: _focus4), // last field, no nextFocusNode
+                ],
               ),
+              
+              // Input field of subents to calcuate
+              subnetsCountField(),
+            
             ],
           ),
+
+          // DECIMAL CALCULATE
           const SizedBox(height: 20),
+          
           ElevatedButton(
             onPressed: () {
-              if (error1 || error2 || error3 || error4) return;
 
-              final ip = "${oct1.text}.${oct2.text}.${oct3.text}.${oct4.text}";
-              final subnetCount = int.tryParse(subnetCountController.text) ?? 1;
+              final out = computeSubnetsDecimal();
 
-              const int basePrefix = 24;
-
-              //final s = calculateSingleNetwork(ip, subnetCount, basePrefix);
-
-              final tabelle = [];
-              int nextIp;
-              tabelle.add(calculateSingleNetwork(ip, subnetCount, basePrefix));
-              for (var i = 1; i < subnetCount; i++) {
-                //tabelle.add(calculateSingleNetwork(calculateNextIp(tabelle[i]["Broadcast"], subnetCount, basePrefix), subnetCount, basePrefix));
-                nextIp = ipToInt(tabelle[i-1]["Broadcast"])+1;
-                tabelle.add(calculateSingleNetwork(intToIp(nextIp), subnetCount, basePrefix));
-              }
-
-              var out = "Results:\n-----------------------\n";
-
-              for (var i = 0; i < subnetCount; i++) {
-                out += """
-
-Subnet no. #$i
------------------------
-Network ID: ${tabelle[i]["Network ID"]}
-First Host: ${tabelle[i]["First Host"]}
-Gateway: ${tabelle[i]["Gateway"]}
-Last Host: ${tabelle[i]["Last Host"]}
-Broadcast: ${tabelle[i]["Broadcast"]}
-Available Hosts: ${tabelle[i]["Usable Hosts"]}
-Subnet Mask: ${tabelle[i]["Mask"]}  (${tabelle[i]["Prefix"]})
------------------------
-""";
-            }
-              
               setState(() => result = out);
+
             },
             style: ElevatedButton.styleFrom(
               backgroundColor: theme.primaryColor,
-              foregroundColor: theme.colorScheme.onPrimary,
+              foregroundColor: theme.textTheme.bodyMedium?.color,
             ),
             child: const Text("Calculate"),
           ),
+
           const SizedBox(height: 12),
+          
+          // BINARY CALCULATE
           SizedBox(
               width: double.infinity,
               child: ElevatedButton(
-                onPressed: _computeSubnetsBinary,
+                
+                onPressed: computeSubnetsBinary,
                 style: ElevatedButton.styleFrom(
                   backgroundColor: theme.primaryColor,
-                  foregroundColor: theme.colorScheme.onPrimary,
+                  foregroundColor: theme.textTheme.bodyMedium?.color,
                 ),
-                child: const Text('Calculate (but in 100101001)'),
+                child: const Text('Calculate (binary output)'),
               ),
             ),
+
           const SizedBox(height: 20),
+          
           Text(result,
               style: TextStyle(fontSize: 16, color: theme.textTheme.bodyMedium?.color)),
         ],
@@ -312,3 +384,6 @@ Subnet Mask: ${tabelle[i]["Mask"]}  (${tabelle[i]["Prefix"]})
     );
   }
 }
+
+
+// -----------------------------------------------------

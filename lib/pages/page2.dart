@@ -117,73 +117,78 @@ class _SameNetCheckPageState extends State<SameNetCheck> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(20),
-      child: Column(
-        children: [
-          Text("Enter IPv4 Addresses:", style: TextStyle(fontSize: 18, color: theme.textTheme.bodyMedium?.color)),
-          const SizedBox(height: 12),
-
-          Padding(padding: const EdgeInsets.all(10), child: Text("First IP", style: TextStyle(color: theme.textTheme.bodyMedium?.color))),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            // colonna, riga
-            children: [
-              octetField(theme, oct1_1, 1, focusNode: _focus1, nextFocusNode: _focus2),
-              Text(' . ', style: TextStyle(color: theme.textTheme.bodyMedium?.color, fontSize: 18)),
-              octetField(theme, oct2_1, 2, focusNode: _focus2, nextFocusNode: _focus3),
-              Text(' . ', style: TextStyle(color: theme.textTheme.bodyMedium?.color, fontSize: 18)),
-              octetField(theme, oct3_1, 3, focusNode: _focus3, nextFocusNode: _focus4),
-              Text(' . ', style: TextStyle(color: theme.textTheme.bodyMedium?.color, fontSize: 18)),
-              octetField(theme, oct4_1, 4, focusNode: _focus4, nextFocusNode: _focus5), // last field, no nextFocusNode
-            ],
-          ),
-
-          Padding(padding: const EdgeInsets.all(10), child: Text("Second IP", style: TextStyle(color: theme.textTheme.bodyMedium?.color))),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              octetField(theme, oct1_2, 1, focusNode: _focus5, nextFocusNode: _focus6),
-              Text(' . ', style: TextStyle(color: theme.textTheme.bodyMedium?.color, fontSize: 18)),
-              octetField(theme, oct2_2, 2, focusNode: _focus6, nextFocusNode: _focus7),
-              Text(' . ', style: TextStyle(color: theme.textTheme.bodyMedium?.color, fontSize: 18)),
-              octetField(theme, oct3_2, 3, focusNode: _focus7, nextFocusNode: _focus8),
-              Text(' . ', style: TextStyle(color: theme.textTheme.bodyMedium?.color, fontSize: 18)),
-              octetField(theme, oct4_2, 4, focusNode: _focus8, nextFocusNode: _focus9), // last field, no nextFocusNode
-            ],
-          ),
-
-          Padding(padding: const EdgeInsets.all(10), child: Text("Subnet Mask", style: TextStyle(color: theme.textTheme.bodyMedium?.color))),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              octetField(theme, oct1_3, 1, focusNode: _focus9, nextFocusNode: _focus10),
-              Text(' . ', style: TextStyle(color: theme.textTheme.bodyMedium?.color, fontSize: 18)),
-              octetField(theme, oct2_3, 2, focusNode: _focus10, nextFocusNode: _focus11),
-              Text(' . ', style: TextStyle(color: theme.textTheme.bodyMedium?.color, fontSize: 18)),
-              octetField(theme, oct3_3, 3, focusNode: _focus11, nextFocusNode: _focus12),
-              Text(' . ', style: TextStyle(color: theme.textTheme.bodyMedium?.color, fontSize: 18)),
-              octetField(theme, oct4_3, 4, focusNode: _focus12), // last field, no nextFocusNode
-            ],
-          ),
-
-          const SizedBox(height: 20),
-          ElevatedButton(
+    return Scaffold(
+      bottomNavigationBar: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(16.0),
+          child: ElevatedButton(
             onPressed: _identify,
-            style: ElevatedButton.styleFrom(
-              backgroundColor: theme.primaryColor,
-              foregroundColor: theme.textTheme.bodyMedium?.color,
-            ),
-            child: const Text("Check"),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: theme.primaryColor,
+                foregroundColor: theme.textTheme.bodyMedium?.color,
+              ),
+              child: const Text("Check"),
           ),
-
-          const SizedBox(height: 24),
-          Text(
-            _result,
-            style: TextStyle(fontSize: 16, height: 1.5, color: theme.textTheme.bodyMedium?.color),
-          ),
-        ],
+        ) 
       ),
+      body: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          children: [
+            Text("Enter IPv4 Addresses:", style: TextStyle(fontSize: 18, color: theme.textTheme.bodyMedium?.color)),
+            const SizedBox(height: 12),
+
+            Padding(padding: const EdgeInsets.all(10), child: Text("First IP", style: TextStyle(color: theme.textTheme.bodyMedium?.color))),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              // colonna, riga
+              children: [
+                octetField(theme, oct1_1, 1, focusNode: _focus1, nextFocusNode: _focus2),
+                Text(' . ', style: TextStyle(color: theme.textTheme.bodyMedium?.color, fontSize: 18)),
+                octetField(theme, oct2_1, 2, focusNode: _focus2, nextFocusNode: _focus3),
+                Text(' . ', style: TextStyle(color: theme.textTheme.bodyMedium?.color, fontSize: 18)),
+                octetField(theme, oct3_1, 3, focusNode: _focus3, nextFocusNode: _focus4),
+                Text(' . ', style: TextStyle(color: theme.textTheme.bodyMedium?.color, fontSize: 18)),
+                octetField(theme, oct4_1, 4, focusNode: _focus4, nextFocusNode: _focus5), // last field, no nextFocusNode
+              ],
+            ),
+
+            Padding(padding: const EdgeInsets.all(10), child: Text("Second IP", style: TextStyle(color: theme.textTheme.bodyMedium?.color))),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                octetField(theme, oct1_2, 1, focusNode: _focus5, nextFocusNode: _focus6),
+                Text(' . ', style: TextStyle(color: theme.textTheme.bodyMedium?.color, fontSize: 18)),
+                octetField(theme, oct2_2, 2, focusNode: _focus6, nextFocusNode: _focus7),
+                Text(' . ', style: TextStyle(color: theme.textTheme.bodyMedium?.color, fontSize: 18)),
+                octetField(theme, oct3_2, 3, focusNode: _focus7, nextFocusNode: _focus8),
+                Text(' . ', style: TextStyle(color: theme.textTheme.bodyMedium?.color, fontSize: 18)),
+                octetField(theme, oct4_2, 4, focusNode: _focus8, nextFocusNode: _focus9), // last field, no nextFocusNode
+              ],
+            ),
+
+            Padding(padding: const EdgeInsets.all(10), child: Text("Subnet Mask", style: TextStyle(color: theme.textTheme.bodyMedium?.color))),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                octetField(theme, oct1_3, 1, focusNode: _focus9, nextFocusNode: _focus10),
+                Text(' . ', style: TextStyle(color: theme.textTheme.bodyMedium?.color, fontSize: 18)),
+                octetField(theme, oct2_3, 2, focusNode: _focus10, nextFocusNode: _focus11),
+                Text(' . ', style: TextStyle(color: theme.textTheme.bodyMedium?.color, fontSize: 18)),
+                octetField(theme, oct3_3, 3, focusNode: _focus11, nextFocusNode: _focus12),
+                Text(' . ', style: TextStyle(color: theme.textTheme.bodyMedium?.color, fontSize: 18)),
+                octetField(theme, oct4_3, 4, focusNode: _focus12), // last field, no nextFocusNode
+              ],
+            ),
+
+            const SizedBox(height: 24),
+            Text(
+              _result,
+              style: TextStyle(fontSize: 16, height: 1.5, color: theme.textTheme.bodyMedium?.color),
+            ),
+          ],
+        ),
+      )
     );
   }
 }

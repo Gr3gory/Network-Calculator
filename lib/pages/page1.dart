@@ -72,9 +72,23 @@ Private/Public: ${isPrivate ? "Private" : "Public"}
   }
 
   @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Padding(
+Widget build(BuildContext context) {
+  final theme = Theme.of(context);
+  return Scaffold(
+    bottomNavigationBar: SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.all(16.0),
+        child: ElevatedButton(
+          onPressed: _checkIPv4,
+          style: ElevatedButton.styleFrom(
+            backgroundColor: theme.primaryColor,
+            foregroundColor: theme.textTheme.bodyMedium?.color,
+          ),
+          child: const Text("Check"),
+        ),
+      ),
+    ),
+    body: Padding(
       padding: const EdgeInsets.all(20),
       child: Column(
         children: [
@@ -92,25 +106,18 @@ Private/Public: ${isPrivate ? "Private" : "Public"}
               Text(' . ', style: TextStyle(color: theme.textTheme.bodyMedium?.color, fontSize: 18)),
               octetField(theme, oct3, 3, focusNode: _focus3, nextFocusNode: _focus4),
               Text(' . ', style: TextStyle(color: theme.textTheme.bodyMedium?.color, fontSize: 18)),
-              octetField(theme, oct4, 4, focusNode: _focus4), // last field, no nextFocusNode
+              octetField(theme, oct4, 4, focusNode: _focus4),
             ],
           ),
           const SizedBox(height: 20),
-          ElevatedButton(
-            onPressed: _checkIPv4,
-            style: ElevatedButton.styleFrom(
-              backgroundColor: theme.primaryColor,
-              foregroundColor: theme.textTheme.bodyMedium?.color,
-            ),
-            child: const Text("Check"),
-          ),
           const SizedBox(height: 24),
           Text(
             _result,
             style: TextStyle(fontSize: 16, height: 1.5, color: theme.textTheme.bodyMedium?.color),
-          )
+          ),
         ],
       ),
-    );
-  }
+    ),
+  );
+}
 }

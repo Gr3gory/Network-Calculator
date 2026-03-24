@@ -306,81 +306,109 @@ class _SubnetCalculatorPageState extends ConsumerState<SubnetCalculatorPage> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
-    return Padding(
-      padding: const EdgeInsets.all(20),
-      child: ListView(
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+    return Scaffold(
+      bottomNavigationBar: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(16.0),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
             children: [
-              Text("IPv4 Address",
-                  style: TextStyle(fontSize: 18, color: theme.textTheme.bodyMedium?.color)),
-              Text("Subnets",
-                  style: TextStyle(fontSize: 18, color: theme.textTheme.bodyMedium?.color)),
-            ],
-          ),
-          const SizedBox(height: 20),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Row(
-                children: [
-                  octetField(theme, oct1, 1, focusNode: _focus1, nextFocusNode: _focus2),
-                  Text(' . ', style: TextStyle(color: theme.textTheme.bodyMedium?.color, fontSize: 18)),
-                  octetField(theme, oct2, 2, focusNode: _focus2, nextFocusNode: _focus3),
-                  Text(' . ', style: TextStyle(color: theme.textTheme.bodyMedium?.color, fontSize: 18)),
-                  octetField(theme, oct3, 3, focusNode: _focus3, nextFocusNode: _focus4),
-                  Text(' . ', style: TextStyle(color: theme.textTheme.bodyMedium?.color, fontSize: 18)),
-                  octetField(theme, oct4, 4, focusNode: _focus4), // last field, no nextFocusNode
-                ],
-              ),
-              
-              // Input field of subents to calcuate
-              subnetsCountField(),
-            
-            ],
-          ),
+              ElevatedButton(
+                onPressed: () {
 
-          // DECIMAL CALCULATE
-          const SizedBox(height: 20),
-          
-          ElevatedButton(
-            onPressed: () {
+                  final out = computeSubnetsDecimal();
 
-              final out = computeSubnetsDecimal();
+                  setState(() => result = out);
 
-              setState(() => result = out);
-
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: theme.primaryColor,
-              foregroundColor: theme.textTheme.bodyMedium?.color,
-            ),
-            child: const Text("Calculate"),
-          ),
-
-          const SizedBox(height: 12),
-          
-          // BINARY CALCULATE
-          SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
+                },
                 
-                onPressed: computeSubnetsBinary,
                 style: ElevatedButton.styleFrom(
+                  minimumSize: Size(double.infinity, 48),
+                  backgroundColor: theme.primaryColor,
+                  foregroundColor: theme.textTheme.bodyMedium?.color,
+                ),
+                child: const Text("Calculate"),
+              ),
+
+              const SizedBox(height: 12),
+
+              ElevatedButton(
+
+                // There is no set state in here because by design this output is showed in a dialog
+                onPressed: computeSubnetsBinary,
+                
+                style: ElevatedButton.styleFrom(
+                  minimumSize: Size(double.infinity, 48),
                   backgroundColor: theme.primaryColor,
                   foregroundColor: theme.textTheme.bodyMedium?.color,
                 ),
                 child: const Text('Calculate (binary output)'),
               ),
-            ),
-
-          const SizedBox(height: 20),
-          
-          Text(result,
-              style: TextStyle(fontSize: 16, color: theme.textTheme.bodyMedium?.color)),
-        ],
+            ],
+          ),
+        )
       ),
+      body: Scaffold(
+        body: Padding(
+          padding: EdgeInsets.all(16.0),
+          child: Column(
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text("IPv4 Address",
+                      style: TextStyle(fontSize: 18, color: theme.textTheme.bodyMedium?.color)),
+                  Text("Subnets",
+                      style: TextStyle(fontSize: 18, color: theme.textTheme.bodyMedium?.color)),
+                ],
+              ),
+              
+              const SizedBox(height: 20),
+              
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Row(
+                    children: [
+                      octetField(theme, oct1, 1, focusNode: _focus1, nextFocusNode: _focus2),
+                      Text(' . ', style: TextStyle(color: theme.textTheme.bodyMedium?.color, fontSize: 18)),
+                      octetField(theme, oct2, 2, focusNode: _focus2, nextFocusNode: _focus3),
+                      Text(' . ', style: TextStyle(color: theme.textTheme.bodyMedium?.color, fontSize: 18)),
+                      octetField(theme, oct3, 3, focusNode: _focus3, nextFocusNode: _focus4),
+                      Text(' . ', style: TextStyle(color: theme.textTheme.bodyMedium?.color, fontSize: 18)),
+                      octetField(theme, oct4, 4, focusNode: _focus4), // last field, no nextFocusNode
+                    ],
+                  ),
+                  
+                  // Input field of subents to calcuate
+                  subnetsCountField(),
+                
+                ],
+              ),
+
+              // DECIMAL CALCULATE
+              const SizedBox(height: 20),
+              
+              const SizedBox(height: 20),
+              
+              Expanded(
+                child: SingleChildScrollView(
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: SelectableText(
+                      result,
+                      style: TextStyle(
+                        fontSize: 16,
+                        color: theme.textTheme.bodyMedium?.color,
+                      ),
+                    ),
+                  ),
+                ),
+              )
+            ],
+          ),
+        )
+      )
     );
   }
 }

@@ -1,6 +1,6 @@
 {
-    "name": "app_primo_quad_leti",
-    "short_name": "app_primo_quad_leti",
+    "name": "Network Calculator",
+    "short_name": "netcalc",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#FFFFFF",

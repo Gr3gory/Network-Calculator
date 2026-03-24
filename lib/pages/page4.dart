@@ -339,35 +339,69 @@ class _IPv4SubnetterPageState extends State<IPv4SubnetterPage> {
     // The color of the text
     final textResultColor = theme.textTheme.bodyMedium?.color;
 
-    return Padding(
-      padding: const EdgeInsets.all(20),
-      child: ListView(
-        children: [
-        // IP label only
-        // IPv4 Address label + octets on the same row
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.end,
+    return Scaffold(
+      bottomNavigationBar: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(16.0),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ElevatedButton(
+                onPressed: computeSubnets,
+                style: ElevatedButton.styleFrom(
+                  minimumSize: Size(double.infinity, 48),
+                  backgroundColor: theme.primaryColor,
+                  foregroundColor: theme.textTheme.bodyMedium?.color,
+                ),
+                child: const Text("Calculate"),
+              ),
+
+              const SizedBox(height: 12),
+
+              ElevatedButton(
+                // There is no set state in here because by design this output is showed in a dialog
+                onPressed: computeSubnetsBinary,
+                
+                style: ElevatedButton.styleFrom(
+                  minimumSize: Size(double.infinity, 48),
+                  backgroundColor: theme.primaryColor,
+                  foregroundColor: theme.textTheme.bodyMedium?.color,
+                ),
+                child: const Text('Calculate (binary output)'),
+              ),
+            ],
+          ),
+        )
+      ),
+      body: Padding(
+        padding: const EdgeInsets.all(20),
+        child: ListView(
           children: [
-            SizedBox(
-              width: 110, // ← fixed width for both labels
-              child: Text("IPv4 Address: ",
-                  style: TextStyle(fontSize: 18, color: textResultColor)),
+            // IP label only
+            // IPv4 Address label + octets on the same row
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                SizedBox(
+                  width: 110, // ← fixed width for both labels
+                  child: Text("IPv4 Address: ",
+                      style: TextStyle(fontSize: 18, color: textResultColor)),
+                ),
+
+                octetField(theme, oct1, 1, focusNode: _focus1, nextFocusNode: _focus2),
+                Text(' . ', style: TextStyle(color: theme.textTheme.bodyMedium?.color, fontSize: 18)),
+                octetField(theme, oct2, 2, focusNode: _focus2, nextFocusNode: _focus3),
+                Text(' . ', style: TextStyle(color: theme.textTheme.bodyMedium?.color, fontSize: 18)),
+                octetField(theme, oct3, 3, focusNode: _focus3, nextFocusNode: _focus4),
+                Text(' . ', style: TextStyle(color: theme.textTheme.bodyMedium?.color, fontSize: 18)),
+                octetField(theme, oct4, 4, focusNode: _focus4), // last field, no nextFocusNode
+
+              ],
             ),
 
-            octetField(theme, oct1, 1, focusNode: _focus1, nextFocusNode: _focus2),
-            Text(' . ', style: TextStyle(color: theme.textTheme.bodyMedium?.color, fontSize: 18)),
-            octetField(theme, oct2, 2, focusNode: _focus2, nextFocusNode: _focus3),
-            Text(' . ', style: TextStyle(color: theme.textTheme.bodyMedium?.color, fontSize: 18)),
-            octetField(theme, oct3, 3, focusNode: _focus3, nextFocusNode: _focus4),
-            Text(' . ', style: TextStyle(color: theme.textTheme.bodyMedium?.color, fontSize: 18)),
-            octetField(theme, oct4, 4, focusNode: _focus4), // last field, no nextFocusNode
-
-          ],
-        ),
-
-        const SizedBox(height: 12),
-        subnetsCountField(),
-        const SizedBox(height: 12),
+            const SizedBox(height: 12),
+            subnetsCountField(),
+            const SizedBox(height: 12),
             Column(
               children: List.generate(hostsCtrls.length, (i) {
                 return Padding(
@@ -397,65 +431,41 @@ class _IPv4SubnetterPageState extends State<IPv4SubnetterPage> {
               }
             ),
           ),
-        const SizedBox(height: 12),
-        SizedBox(
-          width: double.infinity,
-          child: ElevatedButton(
-            onPressed: computeSubnets,
-            style: ElevatedButton.styleFrom(
-                  backgroundColor: theme.primaryColor,
-                  foregroundColor: theme.textTheme.bodyMedium?.color,
-                ),
-            child: const Text('Calculate'),
-          ),
-        ),
-        const SizedBox(height: 12),
-        SizedBox(
-          width: double.infinity,
-          child: ElevatedButton(
-            onPressed: computeSubnetsBinary,
-            style: ElevatedButton.styleFrom(
-              backgroundColor: theme.primaryColor,
-              foregroundColor: theme.textTheme.bodyMedium?.color,
-            ),
-            child: const Text('Calculate (binary output)'),
-          ),
-        ),
-        const SizedBox(height: 12),
 
-        if (_allocations.isNotEmpty)
-          ListView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            itemCount: _allocations.length,
-            itemBuilder: (context, idx) {
-              final s = _allocations[idx];
-              return Card(
-                margin: const EdgeInsets.symmetric(vertical: 6),
-                child: Padding(
-                  padding: const EdgeInsets.all(12),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Subnet ${idx + 1} (required: ${s.requestedHosts})',
+          if (_allocations.isNotEmpty)
+            ListView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              itemCount: _allocations.length,
+              itemBuilder: (context, idx) {
+                final s = _allocations[idx];
+                return Card(
+                  margin: const EdgeInsets.symmetric(vertical: 6),
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        SelectableText('Subnet ${idx + 1} (required: ${s.requestedHosts})',
                           style: const TextStyle(fontWeight: FontWeight.bold)),
-                      const SizedBox(height: 6),
-                      Text('Net-ID: ${s.network}/${s.prefix}', style: TextStyle(color: textResultColor)),
-                      Text('Subnet mask: ${s.mask}', style: TextStyle(color: textResultColor)),
-                      Text('Gateway: ${s.gateway}', style: TextStyle(color: textResultColor)),
-                      Text('First host: ${s.firstHost}', style: TextStyle(color: textResultColor)),
-                      Text('Last host: ${s.lastHost}', style: TextStyle(color: textResultColor)),
-                      Text('Broadcast Address: ${s.broadcast}', style: TextStyle(color: textResultColor)),
-                      Text('Available hosts for this network: ${s.usableHosts}',
-                          style: TextStyle(color: textResultColor)),
-                    ],
+                        const SizedBox(height: 6),
+                        SelectableText('Net-ID: ${s.network}/${s.prefix}', style: TextStyle(color: textResultColor)),
+                        SelectableText('Subnet mask: ${s.mask}', style: TextStyle(color: textResultColor)),
+                        SelectableText('Gateway: ${s.gateway}', style: TextStyle(color: textResultColor)),
+                        SelectableText('First host: ${s.firstHost}', style: TextStyle(color: textResultColor)),
+                        SelectableText('Last host: ${s.lastHost}', style: TextStyle(color: textResultColor)),
+                        SelectableText('Broadcast Address: ${s.broadcast}', style: TextStyle(color: textResultColor)),
+                        SelectableText('Available hosts for this network: ${s.usableHosts}',
+                            style: TextStyle(color: textResultColor)),
+                      ],
+                    ),
                   ),
-                ),
-              );
-            },
-          ),
-        ],
-      ),
+                );
+              },
+            ),
+          ],
+        ),
+      )
     );
   }
 }

@@ -1,4 +1,4 @@
-# app_primo_quad_leti
+# netcalc (Newtork Calculatr)
 
 # TODO: Refactoring
 

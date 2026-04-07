@@ -9,3 +9,5 @@ This app is developed for a school project and shows different things that you c
 The whole project codebase is a very simple fllutter project with the application written in the lib/ folders.
 Many of the app logic is stored in the lib/utils folder.
 
+## TL;DR
+This repo is just a showcase 
